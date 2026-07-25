@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Ticket — Support CRM</title>
+  <meta name="description" content="Submit a new customer support ticket." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+  <!-- ── Top Navigation Bar ── -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
+      <a href="/static/index.html" class="text-slate-400 hover:text-slate-600 transition-colors" title="Back to tickets">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </a>
+      <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+      </div>
+      <span class="font-semibold text-slate-800 text-lg">Support CRM</span>
+    </div>
+  </header>
+
+  <!-- ── Main Content ── -->
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-slate-800">Create New Ticket</h1>
+      <p class="text-slate-500 text-sm mt-1">Fill in the details below to open a support ticket.</p>
+    </div>
+
+    <!-- Error banner (hidden by default) -->
+    <div id="error-banner" class="hidden mb-5 flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+      <svg class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p id="error-message" class="text-red-700 text-sm"></p>
+    </div>
+
+    <!-- ── Ticket Form ── -->
+    <form id="ticket-form" novalidate class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+
+      <!-- Customer Name -->
+      <div>
+        <label for="customer-name" class="block text-sm font-medium text-slate-700 mb-1.5">
+          Customer Name <span class="text-red-500">*</span>
+        </label>
+        <input id="customer-name" name="customer_name" type="text"
+               placeholder="e.g. Jane Smith"
+               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+        <p id="err-name" class="mt-1 text-xs text-red-500 hidden">Customer name is required.</p>
+      </div>
+
+      <!-- Customer Email -->
+      <div>
+        <label for="customer-email" class="block text-sm font-medium text-slate-700 mb-1.5">
+          Customer Email <span class="text-red-500">*</span>
+        </label>
+        <input id="customer-email" name="customer_email" type="email"
+               placeholder="e.g. jane@example.com"
+               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+        <p id="err-email" class="mt-1 text-xs text-red-500 hidden">Please enter a valid email address.</p>
+      </div>
+
+      <!-- Subject -->
+      <div>
+        <label for="subject" class="block text-sm font-medium text-slate-700 mb-1.5">
+          Subject <span class="text-red-500">*</span>
+        </label>
+        <input id="subject" name="subject" type="text"
+               placeholder="e.g. Cannot log in to my account"
+               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+        <p id="err-subject" class="mt-1 text-xs text-red-500 hidden">Subject is required.</p>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="description" class="block text-sm font-medium text-slate-700 mb-1.5">
+          Description <span class="text-red-500">*</span>
+        </label>
+        <textarea id="description" name="description" rows="5"
+                  placeholder="Describe the issue in detail…"
+                  class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition resize-none"></textarea>
+        <p id="err-description" class="mt-1 text-xs text-red-500 hidden">Description is required.</p>
+      </div>
+
+      <!-- Submit -->
+      <div class="flex items-center gap-3 pt-2">
+        <button id="submit-btn" type="submit"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-6 py-2.5 rounded-lg transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2">
+          <svg id="submit-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+          </svg>
+          Submit Ticket
+        </button>
+        <a href="/static/index.html"
+           class="text-sm text-slate-500 hover:text-slate-700 transition-colors">Cancel</a>
+      </div>
+
+    </form>
+  </main>
+
+  <script>
+    // ── Email validation regex (RFC5322-lite — good enough for a form) ──────
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // ── Helpers ───────────────────────────────────────────────────────────
+
+    function setError(fieldId, show) {
+      document.getElementById(fieldId).classList.toggle('hidden', !show);
+    }
+
+    function highlightField(inputId, isError) {
+      const el = document.getElementById(inputId);
+      el.classList.toggle('border-red-400', isError);
+      el.classList.toggle('focus:ring-red-400', isError);
+    }
+
+    function showBanner(message) {
+      document.getElementById('error-message').textContent = message;
+      document.getElementById('error-banner').classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      document.getElementById('error-banner').classList.add('hidden');
+    }
+
+    // ── Client-side validation ─────────────────────────────────────────────
+
+    function validate() {
+      const name  = document.getElementById('customer-name').value.trim();
+      const email = document.getElementById('customer-email').value.trim();
+      const subj  = document.getElementById('subject').value.trim();
+      const desc  = document.getElementById('description').value.trim();
+
+      let valid = true;
+
+      const nameErr = !name;
+      setError('err-name', nameErr);
+      highlightField('customer-name', nameErr);
+      if (nameErr) valid = false;
+
+      const emailErr = !email || !EMAIL_RE.test(email);
+      setError('err-email', emailErr);
+      highlightField('customer-email', emailErr);
+      if (emailErr) valid = false;
+
+      const subjErr = !subj;
+      setError('err-subject', subjErr);
+      highlightField('subject', subjErr);
+      if (subjErr) valid = false;
+
+      const descErr = !desc;
+      setError('err-description', descErr);
+      highlightField('description', descErr);
+      if (descErr) valid = false;
+
+      return valid;
+    }
+
+    // ── Form submit ────────────────────────────────────────────────────────
+
+    document.getElementById('ticket-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideBanner();
+
+      if (!validate()) return;
+
+      const btn     = document.getElementById('submit-btn');
+      const spinner = document.getElementById('submit-spinner');
+      btn.disabled  = true;
+      spinner.classList.remove('hidden');
+
+      const payload = {
+        customer_name:  document.getElementById('customer-name').value.trim(),
+        customer_email: document.getElementById('customer-email').value.trim(),
+        subject:        document.getElementById('subject').value.trim(),
+        description:    document.getElementById('description').value.trim(),
+      };
+
+      try {
+        const res = await fetch('/api/tickets', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          // API returned a 4xx error — show the message from the server
+          const msg = data.detail || 'Submission failed. Please try again.';
+          showBanner(typeof msg === 'string' ? msg : JSON.stringify(msg));
+          return;
+        }
+
+        // Success — redirect to the home page with a success toast trigger
+        window.location.href = `/static/index.html?created=${data.ticket_id}`;
+
+      } catch (err) {
+        showBanner('Network error. Please check your connection and try again.');
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    // Clear field errors on input
+    ['customer-name', 'customer-email', 'subject', 'description'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.querySelectorAll(`#err-${id.replace('customer-', '')}`).forEach(el => el.classList.add('hidden'));
+        document.getElementById(id).classList.remove('border-red-400', 'focus:ring-red-400');
+      });
+    });
+  </script>
+</body>
+</html>

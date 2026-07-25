@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Support CRM — Tickets</title>
+  <meta name="description" content="Customer support ticketing dashboard. View, search, and filter all support tickets." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .badge-open        { @apply bg-blue-100 text-blue-800; }
+    .badge-inprogress  { @apply bg-yellow-100 text-yellow-800; }
+    .badge-closed      { @apply bg-green-100 text-green-800; }
+
+    /* Smooth skeleton shimmer for loading state */
+    @keyframes shimmer {
+      0%   { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+  <!-- ── Top Navigation Bar ── -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Logo mark -->
+        <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <span class="font-semibold text-slate-800 text-lg">Support CRM</span>
+      </div>
+      <a id="btn-new-ticket" href="/static/new-ticket.html"
+         class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors duration-150">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        New Ticket
+      </a>
+    </div>
+  </header>
+
+  <!-- ── Main Content ── -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- Page heading -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-slate-800">All Tickets</h1>
+      <p class="text-slate-500 text-sm mt-1">Manage and track customer support requests.</p>
+    </div>
+
+    <!-- Search + Filter Controls -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+
+      <!-- Search bar -->
+      <div class="relative flex-1">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none"
+             stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+        </svg>
+        <input id="search-input" type="text" placeholder="Search by ID, name, email or description…"
+               class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white" />
+      </div>
+
+      <!-- Status filter dropdown -->
+      <select id="status-filter"
+              class="border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-700">
+        <option value="">All Statuses</option>
+        <option value="Open">Open</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Closed">Closed</option>
+      </select>
+    </div>
+
+    <!-- Ticket count badge -->
+    <p id="ticket-count" class="text-sm text-slate-500 mb-3"></p>
+
+    <!-- Tickets Table -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200">
+            <th class="text-left px-5 py-3.5 font-semibold text-slate-600">Ticket ID</th>
+            <th class="text-left px-5 py-3.5 font-semibold text-slate-600">Customer</th>
+            <th class="text-left px-5 py-3.5 font-semibold text-slate-600 hidden sm:table-cell">Subject</th>
+            <th class="text-left px-5 py-3.5 font-semibold text-slate-600">Status</th>
+            <th class="text-left px-5 py-3.5 font-semibold text-slate-600 hidden md:table-cell">Created</th>
+          </tr>
+        </thead>
+        <tbody id="ticket-table-body">
+          <!-- Rows injected by JavaScript -->
+        </tbody>
+      </table>
+
+      <!-- Empty / loading state -->
+      <div id="table-feedback" class="py-16 text-center text-slate-400 hidden">
+        <svg class="mx-auto w-10 h-10 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z" />
+        </svg>
+        <p id="table-feedback-text" class="text-sm font-medium">No tickets found.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── Toast notification ── -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-green-600 text-white text-sm font-medium px-5 py-3 rounded-lg shadow-lg
+       transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+  </div>
+
+  <script>
+    // ── Constants & State ──────────────────────────────────────────────────
+    const API_BASE = '/api/tickets';
+    let debounceTimer = null;
+
+    // ── Utilities ──────────────────────────────────────────────────────────
+
+    /** Format an ISO datetime string to a friendly local date. */
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    /** Return the Tailwind classes for a status badge. */
+    function statusBadge(status) {
+      const map = {
+        'Open':        'bg-blue-100 text-blue-800',
+        'In Progress': 'bg-yellow-100 text-yellow-800',
+        'Closed':      'bg-green-100 text-green-800',
+      };
+      return map[status] || 'bg-slate-100 text-slate-700';
+    }
+
+    /** Show a toast message for 3 seconds. */
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    // ── Fetch & Render Tickets ─────────────────────────────────────────────
+
+    async function fetchTickets() {
+      const search = document.getElementById('search-input').value.trim();
+      const status = document.getElementById('status-filter').value;
+
+      // Build query string
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (status) params.set('status', status);
+
+      const url = `${API_BASE}?${params.toString()}`;
+
+      // Show a loading shimmer while fetching
+      renderSkeleton();
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const tickets = await res.json();
+        renderTickets(tickets);
+      } catch (err) {
+        showFeedback('Failed to load tickets. Is the server running?');
+        console.error(err);
+      }
+    }
+
+    function renderSkeleton() {
+      const tbody = document.getElementById('ticket-table-body');
+      tbody.innerHTML = Array.from({ length: 5 }).map(() => `
+        <tr class="border-b border-slate-100 last:border-0">
+          <td class="px-5 py-4"><div class="skeleton h-4 w-20"></div></td>
+          <td class="px-5 py-4"><div class="skeleton h-4 w-32"></div></td>
+          <td class="px-5 py-4 hidden sm:table-cell"><div class="skeleton h-4 w-48"></div></td>
+          <td class="px-5 py-4"><div class="skeleton h-5 w-20 rounded-full"></div></td>
+          <td class="px-5 py-4 hidden md:table-cell"><div class="skeleton h-4 w-24"></div></td>
+        </tr>`).join('');
+      hideFeedback();
+    }
+
+    function renderTickets(tickets) {
+      const tbody = document.getElementById('ticket-table-body');
+      const count = document.getElementById('ticket-count');
+
+      count.textContent = `${tickets.length} ticket${tickets.length !== 1 ? 's' : ''}`;
+
+      if (tickets.length === 0) {
+        tbody.innerHTML = '';
+        showFeedback('No tickets match your search.');
+        return;
+      }
+
+      hideFeedback();
+      tbody.innerHTML = tickets.map(t => `
+        <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50 cursor-pointer transition-colors duration-100"
+            onclick="window.location='/static/ticket.html?id=${t.ticket_id}'">
+          <td class="px-5 py-4 font-mono text-indigo-600 font-medium">${t.ticket_id}</td>
+          <td class="px-5 py-4 text-slate-800 font-medium">${escapeHtml(t.customer_name)}</td>
+          <td class="px-5 py-4 text-slate-600 hidden sm:table-cell truncate max-w-xs">${escapeHtml(t.subject)}</td>
+          <td class="px-5 py-4">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadge(t.status)}">${t.status}</span>
+          </td>
+          <td class="px-5 py-4 text-slate-500 hidden md:table-cell">${formatDate(t.created_at)}</td>
+        </tr>`).join('');
+    }
+
+    function showFeedback(message) {
+      const el = document.getElementById('table-feedback');
+      document.getElementById('table-feedback-text').textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      document.getElementById('table-feedback').classList.add('hidden');
+    }
+
+    /** Prevent XSS by escaping HTML special characters in user-generated strings. */
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ── Debounced search ────────────────────────────────────────────────────
+    document.getElementById('search-input').addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(fetchTickets, 300); // wait 300 ms after last keystroke
+    });
+
+    document.getElementById('status-filter').addEventListener('change', fetchTickets);
+
+    // ── Init ────────────────────────────────────────────────────────────────
+
+    // Show a success toast if we were redirected here after creating a ticket
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('created')) {
+      showToast(`Ticket ${urlParams.get('created')} created successfully!`);
+    }
+
+    fetchTickets(); // load on page open
+  </script>
+</body>
+</html>

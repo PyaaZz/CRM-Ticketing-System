@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket Detail — Support CRM</title>
+  <meta name="description" content="View and manage a support ticket, update its status, and add internal notes." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+  <!-- ── Top Navigation Bar ── -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
+      <a href="/static/index.html" class="text-slate-400 hover:text-slate-600 transition-colors" title="Back to all tickets">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </a>
+      <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+      </div>
+      <span class="font-semibold text-slate-800 text-lg">Support CRM</span>
+    </div>
+  </header>
+
+  <!-- ── Loading skeleton (shown while fetching) ── -->
+  <div id="loading-skeleton" class="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-4">
+    <div class="h-7 bg-slate-200 rounded w-32 animate-pulse"></div>
+    <div class="h-5 bg-slate-200 rounded w-64 animate-pulse"></div>
+    <div class="h-40 bg-slate-200 rounded-xl animate-pulse mt-4"></div>
+    <div class="h-32 bg-slate-200 rounded-xl animate-pulse"></div>
+  </div>
+
+  <!-- ── Error state ── -->
+  <div id="error-state" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center">
+    <svg class="mx-auto w-12 h-12 text-slate-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p id="error-message" class="text-slate-500 font-medium">Ticket not found.</p>
+    <a href="/static/index.html" class="mt-4 inline-block text-indigo-600 hover:underline text-sm">← Back to tickets</a>
+  </div>
+
+  <!-- ── Main Content (hidden until data loads) ── -->
+  <main id="main-content" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+    <!-- Ticket header -->
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+      <div>
+        <p id="ticket-id-label" class="font-mono text-indigo-600 font-semibold text-sm mb-1"></p>
+        <h1 id="ticket-subject" class="text-2xl font-bold text-slate-800 leading-tight"></h1>
+      </div>
+      <!-- Status dropdown -->
+      <div class="flex-shrink-0">
+        <label for="status-select" class="block text-xs font-medium text-slate-500 mb-1">Status</label>
+        <select id="status-select"
+                class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Closed">Closed</option>
+        </select>
+        <p id="status-saved-msg" class="text-xs text-green-600 mt-1 hidden">✓ Saved</p>
+      </div>
+    </div>
+
+    <!-- Ticket detail card -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+
+      <!-- Customer info -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 px-6 py-5">
+        <div>
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Customer</p>
+          <p id="ticket-customer-name" class="text-slate-800 font-medium"></p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Email</p>
+          <a id="ticket-customer-email" href="#" class="text-indigo-600 hover:underline text-sm"></a>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Created</p>
+          <p id="ticket-created-at" class="text-slate-600 text-sm"></p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Last Updated</p>
+          <p id="ticket-updated-at" class="text-slate-600 text-sm"></p>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="px-6 py-5">
+        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Description</p>
+        <p id="ticket-description" class="text-slate-700 text-sm leading-relaxed whitespace-pre-wrap"></p>
+      </div>
+
+    </div>
+
+    <!-- ── Notes Section ── -->
+    <section>
+      <h2 class="text-base font-semibold text-slate-800 mb-3">
+        Internal Notes
+        <span id="notes-count" class="ml-2 text-xs font-normal text-slate-400"></span>
+      </h2>
+
+      <!-- Notes list -->
+      <div id="notes-list" class="space-y-3 mb-4">
+        <!-- Notes rendered by JS -->
+      </div>
+
+      <!-- Empty notes state -->
+      <div id="notes-empty" class="hidden bg-white border border-dashed border-slate-200 rounded-xl px-6 py-8 text-center mb-4">
+        <p class="text-sm text-slate-400">No notes yet. Add the first one below.</p>
+      </div>
+
+      <!-- Add note form -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <label for="note-textarea" class="block text-sm font-medium text-slate-700 mb-2">Add a Note</label>
+        <textarea id="note-textarea" rows="3"
+                  placeholder="Type your note here…"
+                  class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none transition"></textarea>
+        <div class="flex items-center gap-3 mt-3">
+          <button id="add-note-btn"
+                  class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+            <svg id="note-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+            </svg>
+            Add Note
+          </button>
+          <p id="note-error" class="text-xs text-red-500 hidden">Note cannot be empty.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Toast notification ── -->
+  <div id="toast" class="fixed bottom-6 right-6 text-white text-sm font-medium px-5 py-3 rounded-lg shadow-lg
+       transform translate-y-20 opacity-0 transition-all duration-300 z-50 bg-green-600">
+  </div>
+
+  <script>
+    // ── Read ticket ID from URL (?id=TKT-001) ─────────────────────────────
+    const params   = new URLSearchParams(window.location.search);
+    const TICKET_ID = params.get('id');
+
+    if (!TICKET_ID) {
+      showError('No ticket ID specified in the URL.');
+    }
+
+    // ── Utilities ─────────────────────────────────────────────────────────
+
+    function formatDateTime(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+    }
+
+    function statusBadgeClass(status) {
+      return {
+        'Open':        'bg-blue-100 text-blue-800',
+        'In Progress': 'bg-yellow-100 text-yellow-800',
+        'Closed':      'bg-green-100 text-green-800',
+      }[status] || 'bg-slate-100 text-slate-600';
+    }
+
+    function showError(msg) {
+      document.getElementById('loading-skeleton').classList.add('hidden');
+      document.getElementById('main-content').classList.add('hidden');
+      document.getElementById('error-message').textContent = msg;
+      document.getElementById('error-state').classList.remove('hidden');
+    }
+
+    function showToast(message, color = 'bg-green-600') {
+      const toast = document.getElementById('toast');
+      toast.className = `fixed bottom-6 right-6 text-white text-sm font-medium px-5 py-3 rounded-lg shadow-lg transform transition-all duration-300 z-50 ${color}`;
+      toast.textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ── Render functions ───────────────────────────────────────────────────
+
+    function renderTicket(ticket) {
+      document.title = `${ticket.ticket_id} — Support CRM`;
+      document.getElementById('ticket-id-label').textContent    = ticket.ticket_id;
+      document.getElementById('ticket-subject').textContent     = ticket.subject;
+      document.getElementById('ticket-customer-name').textContent = ticket.customer_name;
+
+      const emailEl = document.getElementById('ticket-customer-email');
+      emailEl.textContent = ticket.customer_email;
+      emailEl.href = `mailto:${ticket.customer_email}`;
+
+      document.getElementById('ticket-created-at').textContent  = formatDateTime(ticket.created_at);
+      document.getElementById('ticket-updated-at').textContent  = formatDateTime(ticket.updated_at);
+      document.getElementById('ticket-description').textContent = ticket.description;
+
+      // Set the status dropdown to the current value
+      document.getElementById('status-select').value = ticket.status;
+
+      renderNotes(ticket.notes);
+    }
+
+    function renderNotes(notes) {
+      const list   = document.getElementById('notes-list');
+      const empty  = document.getElementById('notes-empty');
+      const count  = document.getElementById('notes-count');
+
+      count.textContent = notes.length ? `(${notes.length})` : '';
+
+      if (notes.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = notes.map(n => `
+        <div class="bg-white border border-slate-200 rounded-xl px-5 py-4 shadow-sm">
+          <p class="text-slate-700 text-sm whitespace-pre-wrap leading-relaxed">${escapeHtml(n.note_text)}</p>
+          <p class="text-xs text-slate-400 mt-2">${formatDateTime(n.created_at)}</p>
+        </div>`).join('');
+    }
+
+    // ── Load ticket data ───────────────────────────────────────────────────
+
+    async function loadTicket() {
+      try {
+        const res = await fetch(`/api/tickets/${TICKET_ID}`);
+        if (res.status === 404) {
+          showError(`Ticket '${TICKET_ID}' was not found.`);
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const ticket = await res.json();
+        renderTicket(ticket);
+
+        // Show main content
+        document.getElementById('loading-skeleton').classList.add('hidden');
+        document.getElementById('main-content').classList.remove('hidden');
+
+      } catch (err) {
+        showError('Failed to load ticket. Is the server running?');
+        console.error(err);
+      }
+    }
+
+    // ── Status update ──────────────────────────────────────────────────────
+
+    document.getElementById('status-select').addEventListener('change', async (e) => {
+      const newStatus = e.target.value;
+      const savedMsg  = document.getElementById('status-saved-msg');
+
+      try {
+        const res = await fetch(`/api/tickets/${TICKET_ID}`, {
+          method:  'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ status: newStatus }),
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+
+        // Update the "Last Updated" timestamp displayed on the page
+        document.getElementById('ticket-updated-at').textContent = formatDateTime(data.updated_at);
+
+        // Show a brief "Saved" confirmation next to the dropdown
+        savedMsg.classList.remove('hidden');
+        setTimeout(() => savedMsg.classList.add('hidden'), 2000);
+
+        showToast(`Status updated to "${newStatus}"`);
+
+      } catch (err) {
+        showToast('Failed to update status.', 'bg-red-600');
+        console.error(err);
+      }
+    });
+
+    // ── Add note ───────────────────────────────────────────────────────────
+
+    document.getElementById('add-note-btn').addEventListener('click', async () => {
+      const textarea  = document.getElementById('note-textarea');
+      const noteText  = textarea.value.trim();
+      const errorEl   = document.getElementById('note-error');
+      const spinner   = document.getElementById('note-spinner');
+      const btn       = document.getElementById('add-note-btn');
+
+      if (!noteText) {
+        errorEl.classList.remove('hidden');
+        return;
+      }
+      errorEl.classList.add('hidden');
+
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+
+      try {
+        const res = await fetch(`/api/tickets/${TICKET_ID}`, {
+          method:  'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ notes: noteText }),
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        // Clear textarea and reload the full ticket to get the new note
+        textarea.value = '';
+        await loadTicket();
+        showToast('Note added successfully');
+
+      } catch (err) {
+        showToast('Failed to add note.', 'bg-red-600');
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    // ── Init ───────────────────────────────────────────────────────────────
+    if (TICKET_ID) {
+      loadTicket();
+    }
+  </script>
+</body>
+</html>

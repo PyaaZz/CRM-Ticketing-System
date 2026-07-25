@@ -7,99 +7,183 @@
   <meta name="description" content="Submit a new customer support ticket." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #0a0a1a; min-height: 100vh; }
+
+    .bg-animated {
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99,102,241,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(139,92,246,0.15) 0%, transparent 60%),
+        linear-gradient(135deg, #0a0a1a 0%, #0f0e2e 50%, #0a0a1a 100%);
+    }
+    .orb { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.2; animation: float 12s ease-in-out infinite; pointer-events: none; z-index: 0; }
+    .orb-1 { width: 400px; height: 400px; background: #6366f1; top: -100px; left: -100px; }
+    .orb-2 { width: 250px; height: 250px; background: #8b5cf6; bottom: 5%; right: -60px; animation-delay: -5s; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-25px); }
+    }
+
+    .navbar {
+      background: rgba(10,10,26,0.8);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      backdrop-filter: blur(20px);
+    }
+    .logo-glow {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      box-shadow: 0 0 20px rgba(99,102,241,0.5);
+    }
+
+    /* Form card */
+    .form-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      backdrop-filter: blur(24px);
+    }
+
+    /* Inputs */
+    .form-input {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #e2e8f0;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+    .form-input::placeholder { color: rgba(148,163,184,0.5); }
+    .form-input:focus {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(99,102,241,0.7);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+      outline: none;
+    }
+    .form-input.error {
+      border-color: rgba(239,68,68,0.6) !important;
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.1) !important;
+    }
+
+    .form-label { display: block; font-size: 0.8125rem; font-weight: 600; color: #94a3b8; margin-bottom: 6px; letter-spacing: 0.025em; text-transform: uppercase; }
+
+    /* Primary button */
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: 1px solid rgba(139,92,246,0.4);
+      box-shadow: 0 4px 15px rgba(99,102,241,0.35);
+      transition: all 0.2s ease;
+      color: white; font-weight: 600; font-size: 0.875rem;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(99,102,241,0.5); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Error banner */
+    .error-banner {
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.25);
+    }
+
+    /* Step indicator */
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .step-dot.active { background: #6366f1; box-shadow: 0 0 8px rgba(99,102,241,0.6); }
+    .step-dot.inactive { background: rgba(255,255,255,0.15); }
+
+    .content { position: relative; z-index: 1; }
+
+    /* Divider */
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,0.06); }
   </style>
 </head>
-<body class="bg-slate-50 min-h-screen">
+<body>
+  <div class="bg-animated"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
 
-  <!-- ── Top Navigation Bar ── -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
-      <a href="/static/index.html" class="text-slate-400 hover:text-slate-600 transition-colors" title="Back to tickets">
+  <!-- Navbar -->
+  <header class="navbar sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 content">
+      <a href="/static/index.html" class="text-slate-500 hover:text-slate-300 transition-colors p-1.5 rounded-lg hover:bg-white/5" title="Back">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>
       </a>
-      <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+      <div class="logo-glow w-9 h-9 rounded-xl flex items-center justify-center">
         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
         </svg>
       </div>
-      <span class="font-semibold text-slate-800 text-lg">Support CRM</span>
+      <span class="font-bold text-white text-lg">Support CRM</span>
     </div>
   </header>
 
-  <!-- ── Main Content ── -->
-  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+  <main class="content max-w-2xl mx-auto px-4 sm:px-6 py-10">
 
-    <div class="mb-8">
-      <h1 class="text-2xl font-bold text-slate-800">Create New Ticket</h1>
-      <p class="text-slate-500 text-sm mt-1">Fill in the details below to open a support ticket.</p>
+    <!-- Header -->
+    <div class="mb-8 text-center sm:text-left">
+      <div class="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-3 py-1 mb-4">
+        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-indigo-400 text-xs font-semibold">New Ticket</span>
+      </div>
+      <h1 class="text-3xl font-bold text-white tracking-tight">Create Support Ticket</h1>
+      <p class="text-slate-400 text-sm mt-2">Fill in the details below and we'll open a ticket right away.</p>
     </div>
 
-    <!-- Error banner (hidden by default) -->
-    <div id="error-banner" class="hidden mb-5 flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-      <svg class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    <!-- Error banner -->
+    <div id="error-banner" class="hidden error-banner rounded-xl px-4 py-3.5 mb-5 flex items-start gap-3">
+      <svg class="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
       </svg>
-      <p id="error-message" class="text-red-700 text-sm"></p>
+      <p id="error-message" class="text-red-300 text-sm"></p>
     </div>
 
-    <!-- ── Ticket Form ── -->
-    <form id="ticket-form" novalidate class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+    <!-- Form Card -->
+    <form id="ticket-form" novalidate class="form-card rounded-2xl p-6 sm:p-8 space-y-6">
 
-      <!-- Customer Name -->
-      <div>
-        <label for="customer-name" class="block text-sm font-medium text-slate-700 mb-1.5">
-          Customer Name <span class="text-red-500">*</span>
-        </label>
-        <input id="customer-name" name="customer_name" type="text"
-               placeholder="e.g. Jane Smith"
-               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-        <p id="err-name" class="mt-1 text-xs text-red-500 hidden">Customer name is required.</p>
+      <!-- Two column row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label for="customer-name" class="form-label">Customer Name <span class="text-red-400 normal-case">*</span></label>
+          <input id="customer-name" type="text" placeholder="Jane Smith"
+                 class="form-input rounded-xl px-4 py-3 text-sm" />
+          <p id="err-name" class="mt-1.5 text-xs text-red-400 hidden">Name is required.</p>
+        </div>
+        <div>
+          <label for="customer-email" class="form-label">Email Address <span class="text-red-400 normal-case">*</span></label>
+          <input id="customer-email" type="email" placeholder="jane@example.com"
+                 class="form-input rounded-xl px-4 py-3 text-sm" />
+          <p id="err-email" class="mt-1.5 text-xs text-red-400 hidden">Enter a valid email address.</p>
+        </div>
       </div>
 
-      <!-- Customer Email -->
-      <div>
-        <label for="customer-email" class="block text-sm font-medium text-slate-700 mb-1.5">
-          Customer Email <span class="text-red-500">*</span>
-        </label>
-        <input id="customer-email" name="customer_email" type="email"
-               placeholder="e.g. jane@example.com"
-               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-        <p id="err-email" class="mt-1 text-xs text-red-500 hidden">Please enter a valid email address.</p>
-      </div>
+      <hr class="divider" />
 
       <!-- Subject -->
       <div>
-        <label for="subject" class="block text-sm font-medium text-slate-700 mb-1.5">
-          Subject <span class="text-red-500">*</span>
-        </label>
-        <input id="subject" name="subject" type="text"
-               placeholder="e.g. Cannot log in to my account"
-               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-        <p id="err-subject" class="mt-1 text-xs text-red-500 hidden">Subject is required.</p>
+        <label for="subject" class="form-label">Subject <span class="text-red-400 normal-case">*</span></label>
+        <input id="subject" type="text" placeholder="e.g. Cannot log in to my account"
+               class="form-input rounded-xl px-4 py-3 text-sm" />
+        <p id="err-subject" class="mt-1.5 text-xs text-red-400 hidden">Subject is required.</p>
       </div>
 
       <!-- Description -->
       <div>
-        <label for="description" class="block text-sm font-medium text-slate-700 mb-1.5">
-          Description <span class="text-red-500">*</span>
-        </label>
-        <textarea id="description" name="description" rows="5"
-                  placeholder="Describe the issue in detail…"
-                  class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition resize-none"></textarea>
-        <p id="err-description" class="mt-1 text-xs text-red-500 hidden">Description is required.</p>
+        <label for="description" class="form-label">Description <span class="text-red-400 normal-case">*</span></label>
+        <textarea id="description" rows="5"
+                  placeholder="Describe the issue in detail — what happened, what you expected, and any steps to reproduce…"
+                  class="form-input rounded-xl px-4 py-3 text-sm resize-none"></textarea>
+        <p id="err-description" class="mt-1.5 text-xs text-red-400 hidden">Description is required.</p>
       </div>
 
-      <!-- Submit -->
-      <div class="flex items-center gap-3 pt-2">
+      <hr class="divider" />
+
+      <!-- Actions -->
+      <div class="flex items-center gap-4">
         <button id="submit-btn" type="submit"
-                class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-6 py-2.5 rounded-lg transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2">
+                class="btn-primary flex items-center gap-2 px-6 py-3 rounded-xl">
           <svg id="submit-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
@@ -107,124 +191,85 @@
           Submit Ticket
         </button>
         <a href="/static/index.html"
-           class="text-sm text-slate-500 hover:text-slate-700 transition-colors">Cancel</a>
+           class="text-slate-500 hover:text-slate-300 text-sm font-medium transition-colors">Cancel</a>
       </div>
 
     </form>
+
+    <!-- Info note -->
+    <p class="text-xs text-slate-600 text-center mt-5">
+      Tickets are assigned a unique ID automatically and set to <span class="text-blue-400/80">Open</span> by default.
+    </p>
+
   </main>
 
   <script>
-    // ── Email validation regex (RFC5322-lite — good enough for a form) ──────
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // ── Helpers ───────────────────────────────────────────────────────────
-
-    function setError(fieldId, show) {
-      document.getElementById(fieldId).classList.toggle('hidden', !show);
+    function setFieldError(inputId, errId, show) {
+      document.getElementById(errId).classList.toggle('hidden', !show);
+      document.getElementById(inputId).classList.toggle('error', show);
     }
-
-    function highlightField(inputId, isError) {
-      const el = document.getElementById(inputId);
-      el.classList.toggle('border-red-400', isError);
-      el.classList.toggle('focus:ring-red-400', isError);
-    }
-
-    function showBanner(message) {
-      document.getElementById('error-message').textContent = message;
-      document.getElementById('error-banner').classList.remove('hidden');
-    }
-
-    function hideBanner() {
-      document.getElementById('error-banner').classList.add('hidden');
-    }
-
-    // ── Client-side validation ─────────────────────────────────────────────
 
     function validate() {
       const name  = document.getElementById('customer-name').value.trim();
       const email = document.getElementById('customer-email').value.trim();
       const subj  = document.getElementById('subject').value.trim();
       const desc  = document.getElementById('description').value.trim();
+      let ok = true;
 
-      let valid = true;
+      [['customer-name','err-name',!name],
+       ['customer-email','err-email',!email||!EMAIL_RE.test(email)],
+       ['subject','err-subject',!subj],
+       ['description','err-description',!desc]
+      ].forEach(([inp, err, hasErr]) => { setFieldError(inp, err, hasErr); if(hasErr) ok=false; });
 
-      const nameErr = !name;
-      setError('err-name', nameErr);
-      highlightField('customer-name', nameErr);
-      if (nameErr) valid = false;
-
-      const emailErr = !email || !EMAIL_RE.test(email);
-      setError('err-email', emailErr);
-      highlightField('customer-email', emailErr);
-      if (emailErr) valid = false;
-
-      const subjErr = !subj;
-      setError('err-subject', subjErr);
-      highlightField('subject', subjErr);
-      if (subjErr) valid = false;
-
-      const descErr = !desc;
-      setError('err-description', descErr);
-      highlightField('description', descErr);
-      if (descErr) valid = false;
-
-      return valid;
+      return ok;
     }
 
-    // ── Form submit ────────────────────────────────────────────────────────
+    // Clear error on input
+    ['customer-name','customer-email','subject','description'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.getElementById(id).classList.remove('error');
+      });
+    });
 
     document.getElementById('ticket-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      hideBanner();
-
+      document.getElementById('error-banner').classList.add('hidden');
       if (!validate()) return;
 
-      const btn     = document.getElementById('submit-btn');
+      const btn = document.getElementById('submit-btn');
       const spinner = document.getElementById('submit-spinner');
-      btn.disabled  = true;
+      btn.disabled = true;
       spinner.classList.remove('hidden');
-
-      const payload = {
-        customer_name:  document.getElementById('customer-name').value.trim(),
-        customer_email: document.getElementById('customer-email').value.trim(),
-        subject:        document.getElementById('subject').value.trim(),
-        description:    document.getElementById('description').value.trim(),
-      };
 
       try {
         const res = await fetch('/api/tickets', {
-          method:  'POST',
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify(payload),
+          body: JSON.stringify({
+            customer_name:  document.getElementById('customer-name').value.trim(),
+            customer_email: document.getElementById('customer-email').value.trim(),
+            subject:        document.getElementById('subject').value.trim(),
+            description:    document.getElementById('description').value.trim(),
+          })
         });
-
         const data = await res.json();
-
         if (!res.ok) {
-          // API returned a 4xx error — show the message from the server
-          const msg = data.detail || 'Submission failed. Please try again.';
-          showBanner(typeof msg === 'string' ? msg : JSON.stringify(msg));
+          const msg = data.detail;
+          document.getElementById('error-message').textContent = typeof msg === 'string' ? msg : JSON.stringify(msg);
+          document.getElementById('error-banner').classList.remove('hidden');
           return;
         }
-
-        // Success — redirect to the home page with a success toast trigger
         window.location.href = `/static/index.html?created=${data.ticket_id}`;
-
-      } catch (err) {
-        showBanner('Network error. Please check your connection and try again.');
-        console.error(err);
+      } catch {
+        document.getElementById('error-message').textContent = 'Network error. Please try again.';
+        document.getElementById('error-banner').classList.remove('hidden');
       } finally {
         btn.disabled = false;
         spinner.classList.add('hidden');
       }
-    });
-
-    // Clear field errors on input
-    ['customer-name', 'customer-email', 'subject', 'description'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => {
-        document.querySelectorAll(`#err-${id.replace('customer-', '')}`).forEach(el => el.classList.add('hidden'));
-        document.getElementById(id).classList.remove('border-red-400', 'focus:ring-red-400');
-      });
     });
   </script>
 </body>

@@ -5,13 +5,14 @@ Endpoints:
   POST   /api/tickets              — Create a new ticket
   GET    /api/tickets              — List tickets (with optional filter/search)
   GET    /api/tickets/{ticket_id}  — Get full ticket detail + notes
-  PUT    /api/tickets/{ticket_id}  — Update status and/or add a note
+  PUT    /api/tickets/{ticket_id}  — Update status and/or add a note (agents only)
 """
 
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Security
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import or_, func
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,34 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
+
+# Reuse the HTTPBearer scheme for extracting the token from the
+# "Authorization: Bearer <token>" header.
+_bearer = HTTPBearer(auto_error=False)
+
+
+def verify_agent(
+    credentials: HTTPAuthorizationCredentials = Security(_bearer),
+) -> str:
+    """
+    FastAPI dependency that enforces agent-only access.
+
+    Reads the Bearer token from the Authorization header and checks it
+    against the in-memory set of valid tokens in auth.py.
+    Returns 403 if the token is missing or invalid.
+
+    Usage in a route:
+        @router.put(...)
+        def update(agent: str = Depends(verify_agent), ...):
+    """
+    from app.routes.auth import VALID_TOKENS
+
+    if credentials is None or credentials.credentials not in VALID_TOKENS:
+        raise HTTPException(
+            status_code=403,
+            detail="Agent authentication required. Please log in as an agent to perform this action.",
+        )
+    return credentials.credentials
 
 
 # ---------------------------------------------------------------------------
@@ -153,7 +182,12 @@ def get_ticket(ticket_id: str, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 
 @router.put("/{ticket_id}", response_model=TicketUpdateResponse)
-def update_ticket(ticket_id: str, payload: TicketUpdate, db: Session = Depends(get_db)):
+def update_ticket(
+    ticket_id: str,
+    payload: TicketUpdate,
+    db: Session = Depends(get_db),
+    _agent: str = Depends(verify_agent),   # 403 if no valid Bearer token
+):
     """
     Update a ticket's status and/or append a new note.
 

@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.database import create_tables
 from app.routes.tickets import router as tickets_router
+from app.routes.auth import router as auth_router
 
 
 # ---------------------------------------------------------------------------
@@ -49,6 +50,9 @@ app = FastAPI(
 
 # All ticket API endpoints live under /api/tickets
 app.include_router(tickets_router)
+
+# Agent authentication endpoints live under /api/auth
+app.include_router(auth_router)
 
 # Serve the static frontend (HTML/JS/CSS) from the /static directory.
 # Any file in /static/ is accessible at its path, e.g. /static/index.html.

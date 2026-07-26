@@ -226,21 +226,40 @@
         <h1 id="ticket-subject" class="text-2xl font-bold text-white leading-tight"></h1>
       </div>
 
-      <!-- ── Agent-only: Status updater (hidden for non-agents) ── -->
-      <div id="status-control" class="hidden flex-shrink-0 glass rounded-xl px-4 py-3 min-w-[190px]">
-        <label for="status-select" class="meta-label block mb-2">Update Status</label>
-        <select id="status-select" class="status-select w-full rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer">
-          <option value="Open">🔵 Open</option>
-          <option value="In Progress">🟡 In Progress</option>
-          <option value="Closed">🟢 Closed</option>
-        </select>
-        <p id="status-saved-msg" class="text-xs text-emerald-400 mt-1.5 hidden font-medium">✓ Status saved</p>
+      <!-- ── Agent-only: Controls (hidden for non-agents) ── -->
+      <div id="agent-controls" class="hidden flex-shrink-0 glass rounded-xl px-4 py-3 min-w-[220px] space-y-3">
+        <div>
+          <label for="status-select" class="meta-label block mb-1">Update Status</label>
+          <select id="status-select" class="status-select w-full rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer">
+            <option value="Open">🔵 Open</option>
+            <option value="In Progress">🟡 In Progress</option>
+            <option value="Closed">🟢 Closed</option>
+          </select>
+        </div>
+        <div>
+          <label for="priority-select" class="meta-label block mb-1">Update Priority</label>
+          <select id="priority-select" class="status-select w-full rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer">
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
+        <div>
+          <label for="assignee-select" class="meta-label block mb-1">Assign To</label>
+          <select id="assignee-select" class="status-select w-full rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer">
+            <option value="">Unassigned</option>
+            <option value="Alice">Alice (Support)</option>
+            <option value="Bob">Bob (Tech)</option>
+            <option value="Charlie">Charlie (Billing)</option>
+          </select>
+        </div>
+        <p id="controls-saved-msg" class="text-xs text-emerald-400 hidden font-medium">✓ Update saved</p>
       </div>
     </div>
 
     <!-- Ticket detail card -->
     <div class="glass-strong rounded-2xl overflow-hidden">
-      <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-white/5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 divide-x divide-y divide-white/5">
         <div class="px-5 py-4">
           <p class="meta-label">Customer</p>
           <p id="ticket-customer-name" class="text-slate-200 font-semibold text-sm truncate"></p>
@@ -248,6 +267,14 @@
         <div class="px-5 py-4">
           <p class="meta-label">Email</p>
           <a id="ticket-customer-email" href="#" class="text-indigo-400 hover:text-indigo-300 text-sm truncate block transition-colors"></a>
+        </div>
+        <div class="px-5 py-4">
+          <p class="meta-label">Assignee</p>
+          <p id="ticket-assignee" class="text-slate-200 text-sm font-semibold"></p>
+        </div>
+        <div class="px-5 py-4">
+          <p class="meta-label">Priority</p>
+          <span id="ticket-priority-badge" class="text-xs font-semibold px-2 py-1 rounded-md"></span>
         </div>
         <div class="px-5 py-4">
           <p class="meta-label">Created</p>
@@ -386,8 +413,8 @@
       document.getElementById('navbar-logout-btn').classList.toggle('hidden', !isAgent);
       document.getElementById('agent-badge').classList.toggle('hidden', !isAgent);
 
-      // Status control (top right of ticket header)
-      document.getElementById('status-control').classList.toggle('hidden', !isAgent);
+      // Agent controls (top right of ticket header)
+      document.getElementById('agent-controls').classList.toggle('hidden', !isAgent);
 
       // Add note form vs lock banner
       document.getElementById('add-note-form').classList.toggle('hidden', !isAgent);
@@ -452,9 +479,11 @@
         closeLoginModal();
         applyAgentUI();
 
-        // Sync the status dropdown to the current ticket status now it's visible
-        const currentStatus = document.getElementById('ticket-status-badge').textContent;
-        document.getElementById('status-select').value = currentStatus;
+        // Sync the dropdowns to the current ticket status now they are visible
+        document.getElementById('status-select').value = document.getElementById('ticket-status-badge').textContent;
+        document.getElementById('priority-select').value = document.getElementById('ticket-priority-badge').textContent;
+        const currentAssignee = document.getElementById('ticket-assignee').textContent;
+        document.getElementById('assignee-select').value = currentAssignee === 'Unassigned' ? '' : currentAssignee.split(' ')[0];
 
         showToast('✓ Signed in as agent');
       } catch {
@@ -510,7 +539,17 @@
       document.getElementById('ticket-updated-at').textContent = formatDateTime(ticket.updated_at);
       document.getElementById('ticket-description').textContent = ticket.description;
 
+      const priorityBadge = document.getElementById('ticket-priority-badge');
+      priorityBadge.textContent = ticket.priority;
+      if (ticket.priority === 'High') priorityBadge.className = 'text-xs font-semibold px-2 py-1 rounded-md bg-red-500/20 text-red-400 border border-red-500/30';
+      else if (ticket.priority === 'Medium') priorityBadge.className = 'text-xs font-semibold px-2 py-1 rounded-md bg-yellow-500/20 text-yellow-400 border border-yellow-500/30';
+      else priorityBadge.className = 'text-xs font-semibold px-2 py-1 rounded-md bg-slate-500/20 text-slate-300 border border-slate-500/30';
+
+      document.getElementById('ticket-assignee').textContent = ticket.assigned_to || 'Unassigned';
+
       document.getElementById('status-select').value = ticket.status;
+      document.getElementById('priority-select').value = ticket.priority;
+      document.getElementById('assignee-select').value = ticket.assigned_to || '';
 
       renderNotes(ticket.notes);
     }
@@ -559,42 +598,68 @@
       }
     }
 
-    // ── Status update (agent only) ─────────────────────────────────────────
+    // ── Update Ticket Controls (agent only) ────────────────────────────────
 
-    document.getElementById('status-select').addEventListener('change', async (e) => {
-      const newStatus = e.target.value;
+    async function updateTicketField(payload, successMsg) {
       try {
         const res = await fetch(`/api/tickets/${TICKET_ID}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${agentToken}`,   // required by backend
+            'Authorization': `Bearer ${agentToken}`,
           },
-          body: JSON.stringify({ status: newStatus }),
+          body: JSON.stringify(payload),
         });
 
         if (res.status === 403) {
           showToast('Session expired — please log in again.', 'linear-gradient(135deg,#dc2626,#b91c1c)');
           agentToken = null; sessionStorage.removeItem('agent_token'); applyAgentUI();
-          return;
+          return false;
         }
         if (!res.ok) throw new Error();
 
         const data = await res.json();
-
-        // Update the status badge in the header
-        const badge = document.getElementById('ticket-status-badge');
-        badge.textContent = newStatus;
-        badge.className = `text-xs font-semibold px-3 py-1.5 rounded-full ${statusBadgeClass(newStatus)}`;
         document.getElementById('ticket-updated-at').textContent = formatDateTime(data.updated_at);
-
-        const savedMsg = document.getElementById('status-saved-msg');
+        
+        const savedMsg = document.getElementById('controls-saved-msg');
         savedMsg.classList.remove('hidden');
         setTimeout(() => savedMsg.classList.add('hidden'), 2200);
 
-        showToast(`Status → ${newStatus}`);
+        showToast(successMsg);
+        return true;
       } catch {
-        showToast('Failed to update status.', 'linear-gradient(135deg,#dc2626,#b91c1c)');
+        showToast('Failed to update.', 'linear-gradient(135deg,#dc2626,#b91c1c)');
+        return false;
+      }
+    }
+
+    document.getElementById('status-select').addEventListener('change', async (e) => {
+      const newStatus = e.target.value;
+      const success = await updateTicketField({ status: newStatus }, `Status → ${newStatus}`);
+      if (success) {
+        const badge = document.getElementById('ticket-status-badge');
+        badge.textContent = newStatus;
+        badge.className = `text-xs font-semibold px-3 py-1.5 rounded-full ${statusBadgeClass(newStatus)}`;
+      }
+    });
+
+    document.getElementById('priority-select').addEventListener('change', async (e) => {
+      const newPriority = e.target.value;
+      const success = await updateTicketField({ priority: newPriority }, `Priority → ${newPriority}`);
+      if (success) {
+        const badge = document.getElementById('ticket-priority-badge');
+        badge.textContent = newPriority;
+        if (newPriority === 'High') badge.className = 'text-xs font-semibold px-2 py-1 rounded-md bg-red-500/20 text-red-400 border border-red-500/30';
+        else if (newPriority === 'Medium') badge.className = 'text-xs font-semibold px-2 py-1 rounded-md bg-yellow-500/20 text-yellow-400 border border-yellow-500/30';
+        else badge.className = 'text-xs font-semibold px-2 py-1 rounded-md bg-slate-500/20 text-slate-300 border border-slate-500/30';
+      }
+    });
+
+    document.getElementById('assignee-select').addEventListener('change', async (e) => {
+      const newAssignee = e.target.value;
+      const success = await updateTicketField({ assigned_to: newAssignee }, newAssignee ? `Assigned to ${newAssignee}` : 'Unassigned');
+      if (success) {
+        document.getElementById('ticket-assignee').textContent = newAssignee || 'Unassigned';
       }
     });
 

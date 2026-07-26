@@ -35,6 +35,8 @@ class Ticket(Base):
     subject        = Column(String(500), nullable=False)
     description    = Column(Text, nullable=False)
     status         = Column(String(20), nullable=False, default="Open")
+    priority       = Column(String(20), nullable=False, default="Low")
+    assigned_to    = Column(String(255), nullable=True)
     created_at     = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at     = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 

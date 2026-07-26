@@ -22,6 +22,7 @@ class TicketCreate(BaseModel):
     customer_email: EmailStr        # Pydantic validates email format for us
     subject:        str
     description:    str
+    priority:       str = "Low"
 
     @field_validator("customer_name", "subject", "description")
     @classmethod
@@ -32,11 +33,14 @@ class TicketCreate(BaseModel):
 
 
 VALID_STATUSES = {"Open", "In Progress", "Closed"}
+VALID_PRIORITIES = {"Low", "Medium", "High"}
 
 
 class TicketUpdate(BaseModel):
     """Body for PUT /api/tickets/{ticket_id} — both fields are optional."""
     status: Optional[str] = None    # If provided, must be a valid status
+    priority: Optional[str] = None  # If provided, must be a valid priority
+    assigned_to: Optional[str] = None # Agent assignee
     notes:  Optional[str] = None    # If provided, a new note is appended
 
     @field_validator("status")
@@ -44,6 +48,13 @@ class TicketUpdate(BaseModel):
     def status_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
         if v is not None and v not in VALID_STATUSES:
             raise ValueError(f"status must be one of: {', '.join(sorted(VALID_STATUSES))}")
+        return v
+
+    @field_validator("priority")
+    @classmethod
+    def priority_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and v not in VALID_PRIORITIES:
+            raise ValueError(f"priority must be one of: {', '.join(sorted(VALID_PRIORITIES))}")
         return v
 
     @field_validator("notes")
@@ -72,6 +83,8 @@ class TicketSummary(BaseModel):
     customer_name: str
     subject:       str
     status:        str
+    priority:      str
+    assigned_to:   Optional[str]
     created_at:    datetime
 
     model_config = {"from_attributes": True}
@@ -85,6 +98,8 @@ class TicketDetail(BaseModel):
     subject:        str
     description:    str
     status:         str
+    priority:       str
+    assigned_to:    Optional[str]
     created_at:     datetime
     updated_at:     datetime
     notes:          list[NoteOut]

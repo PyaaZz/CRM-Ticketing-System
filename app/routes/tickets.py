@@ -102,6 +102,7 @@ def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
         subject=payload.subject,
         description=payload.description,
         status="Open",
+        priority=payload.priority,
         created_at=now,
         updated_at=now,
     )
@@ -209,6 +210,16 @@ def update_ticket(
 
     if payload.status is not None:
         ticket.status = payload.status
+        ticket.updated_at = now
+        changed = True
+
+    if payload.priority is not None:
+        ticket.priority = payload.priority
+        ticket.updated_at = now
+        changed = True
+
+    if payload.assigned_to is not None:
+        ticket.assigned_to = payload.assigned_to
         ticket.updated_at = now
         changed = True
 

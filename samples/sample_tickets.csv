@@ -1,0 +1,13 @@
+customer_name,customer_email,subject,description,status,priority,assigned_to
+Aarav Sharma,aarav.sharma@acme.io,SSO login redirect loop,SAML callback redirects back to /login after Okta authentication.,Open,High,Bob
+Priya Nair,priya.nair@cloudpeak.dev,Invoice PDF missing GST breakdown,Monthly enterprise invoice #INV-2041 does not show tax line items.,In Progress,Medium,Charlie
+Daniel Brooks,dbrooks@northwind.co,Webhook signature mismatch on retries,Retried order.completed events have stale X-Timestamp header.,Open,High,Bob
+Elena Rostova,elena@veloxlabs.ai,Exported CSV character encoding,UTF-8 accented characters appear garbled when opened in Excel.,Closed,Low,Alice
+Marcus Chen,m.chen@finbridge.com,Rate limit 429 on batch endpoint,Getting 429 responses at 40 req/min despite Pro tier 120 req/min quota.,In Progress,High,Bob
+Sofia Morales,sofia.m@brightleaf.org,Update billing contact email,Please change primary billing recipient to ap@brightleaf.org.,Closed,Low,Charlie
+Liam O'Connor,liam@harborfreight-tech.com,2FA recovery codes not accepted,Backup recovery code rejected after phone replacement.,Open,High,Alice
+Neha Kulkarni,neha.k@zenithdata.in,Dashboard chart timezone offset,Activity timestamps render in UTC instead of browser local timezone.,Open,Medium,
+Noah Lindqvist,noah@nordicops.se,API key rotation grace period,Need a 24h overlap window when rotating production API keys.,In Progress,Medium,Bob
+Chloe Bennett,cbennett@studioforma.co,Cancel duplicate seat subscription,Accidentally added 3 extra seats during team onboarding.,Closed,Medium,Charlie
+Rohan Mehta,rohan@kinetixpay.com,Sandbox payment webhook timeout,Sandbox webhook delivery times out after 5 seconds on staging.,Open,Medium,Bob
+Hannah Kim,hannah.kim@lumenhealth.org,Audit log retention export,Requesting 90-day audit trail export for compliance review.,Closed,Low,Alice

@@ -1,0 +1,4 @@
+# Exclude static HTML/JS dashboard assets from GitHub Linguist language stats
+# so the repository is accurately classified as Python.
+static/** linguist-vendored
+samples/** linguist-generated

@@ -9,6 +9,10 @@ build/
 dist/
 *.egg-info/
 .eggs/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # ── Virtual environment ──────────────────────────────────────────────────────
 venv/
@@ -18,7 +22,7 @@ env/
 # ── Environment variables (never commit real secrets) ───────────────────────
 .env
 
-# ── SQLite database file (local dev only — Railway uses its own volume) ──────
+# ── SQLite database file (local dev only) ────────────────────────────────────
 *.db
 *.sqlite
 *.sqlite3

@@ -205,13 +205,19 @@
           <span class="hidden sm:inline text-xs text-slate-500 ml-2">Ticketing System</span>
         </div>
       </div>
-      <a href="/static/new-ticket.html"
-         class="btn-primary inline-flex items-center gap-2 text-white text-sm font-semibold px-4 py-2.5 rounded-xl">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-        </svg>
-        New Ticket
-      </a>
+      <div class="flex items-center gap-2.5">
+        <a href="/api/tickets/export?format=csv"
+           class="glass inline-flex items-center gap-2 text-slate-300 hover:text-white text-sm font-medium px-3.5 py-2.5 rounded-xl transition-colors">
+          Export CSV
+        </a>
+        <a href="/static/new-ticket.html"
+           class="btn-primary inline-flex items-center gap-2 text-white text-sm font-semibold px-4 py-2.5 rounded-xl">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          New Ticket
+        </a>
+      </div>
     </div>
   </header>
 
@@ -272,10 +278,28 @@
         <option value="In Progress">In Progress</option>
         <option value="Closed">Closed</option>
       </select>
+      <select id="sort-select" class="status-select rounded-xl px-4 py-2.5 text-sm font-medium cursor-pointer">
+        <option value="created_at:desc">Newest First</option>
+        <option value="created_at:asc">Oldest First</option>
+        <option value="updated_at:desc">Recently Updated</option>
+        <option value="priority:asc">Priority (A–Z)</option>
+      </select>
     </div>
 
-    <!-- Result count -->
-    <p id="ticket-count" class="text-xs text-slate-500 mb-3 font-medium"></p>
+    <!-- Result count + Pagination -->
+    <div class="flex items-center justify-between mb-3">
+      <p id="ticket-count" class="text-xs text-slate-500 font-medium"></p>
+      <div class="flex items-center gap-2">
+        <button id="prev-page-btn" disabled
+                class="glass text-xs text-slate-300 px-3 py-1.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white/10 transition-colors">
+          ← Prev
+        </button>
+        <button id="next-page-btn" disabled
+                class="glass text-xs text-slate-300 px-3 py-1.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white/10 transition-colors">
+          Next →
+        </button>
+      </div>
+    </div>
 
     <!-- ── Ticket Table ── -->
     <div class="glass rounded-2xl overflow-hidden">
@@ -318,8 +342,10 @@
 
   <script>
     const API_BASE = '/api/tickets';
+    const PAGE_SIZE = 50;
+    let currentOffset = 0;
+    let totalMatching = 0;
     let debounceTimer = null;
-    let allTickets = [];
 
     function formatDate(iso) {
       return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
@@ -345,11 +371,25 @@
       return d.innerHTML;
     }
 
-    function updateStats(tickets) {
-      document.getElementById('stat-total').textContent     = tickets.length;
-      document.getElementById('stat-open').textContent      = tickets.filter(t => t.status === 'Open').length;
-      document.getElementById('stat-inprogress').textContent= tickets.filter(t => t.status === 'In Progress').length;
-      document.getElementById('stat-closed').textContent    = tickets.filter(t => t.status === 'Closed').length;
+    async function fetchGlobalStats() {
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const stats = await res.json();
+        const open = stats.by_status['Open'] || 0;
+        const inProg = stats.by_status['In Progress'] || 0;
+        const closed = stats.by_status['Closed'] || 0;
+        document.getElementById('stat-total').textContent      = stats.total_tickets.toLocaleString();
+        document.getElementById('stat-open').textContent       = open.toLocaleString();
+        document.getElementById('stat-inprogress').textContent = inProg.toLocaleString();
+        document.getElementById('stat-closed').textContent     = closed.toLocaleString();
+        if (statusChart) {
+          statusChart.data.datasets[0].data = [open, inProg, closed];
+          statusChart.update();
+        }
+      } catch {
+        // Fallback handled gracefully
+      }
     }
 
     function renderSkeleton() {
@@ -366,12 +406,20 @@
       document.getElementById('table-feedback').classList.add('hidden');
     }
 
-    function renderTickets(tickets) {
+    function renderTickets(tickets, total) {
       const body  = document.getElementById('ticket-table-body');
       const count = document.getElementById('ticket-count');
 
-      updateStats(tickets);
-      count.textContent = `${tickets.length} ticket${tickets.length !== 1 ? 's' : ''}`;
+      if (total > 0) {
+        const start = currentOffset + 1;
+        const end = currentOffset + tickets.length;
+        count.textContent = `Showing ${start.toLocaleString()}–${end.toLocaleString()} of ${total.toLocaleString()} ticket${total !== 1 ? 's' : ''}`;
+      } else {
+        count.textContent = '0 tickets';
+      }
+
+      document.getElementById('prev-page-btn').disabled = currentOffset <= 0;
+      document.getElementById('next-page-btn').disabled = (currentOffset + tickets.length) >= total;
 
       if (tickets.length === 0) {
         body.innerHTML = '';
@@ -390,7 +438,7 @@
         <div class="ticket-row grid grid-cols-12 gap-2 items-center px-5 py-4"
              onclick="window.location='/static/ticket.html?id=${t.ticket_id}'">
           <div class="col-span-3 sm:col-span-1">
-            <span class="ticket-id-chip text-xs font-bold px-2.5 py-1 rounded-lg inline-block">${t.ticket_id}</span>
+            <span class="ticket-id-chip text-[11px] font-bold px-2 py-1 rounded-lg inline-block whitespace-nowrap">${t.ticket_id}</span>
           </div>
           <div class="col-span-4 sm:col-span-2">
             <p class="text-slate-200 font-medium text-sm truncate">${escapeHtml(t.customer_name)}</p>
@@ -417,16 +465,23 @@
     async function fetchTickets() {
       const search = document.getElementById('search-input').value.trim();
       const status = document.getElementById('status-filter').value;
+      const [sortBy, sortOrder] = document.getElementById('sort-select').value.split(':');
       const params = new URLSearchParams();
       if (search) params.set('search', search);
       if (status) params.set('status', status);
+      params.set('limit', String(PAGE_SIZE));
+      params.set('offset', String(currentOffset));
+      params.set('sort_by', sortBy);
+      params.set('sort_order', sortOrder);
 
       renderSkeleton();
       try {
         const res = await fetch(`${API_BASE}?${params}`);
         if (!res.ok) throw new Error();
         const tickets = await res.json();
-        renderTickets(tickets);
+        const headerTotal = parseInt(res.headers.get('X-Total-Count') || '', 10);
+        totalMatching = Number.isNaN(headerTotal) ? tickets.length : headerTotal;
+        renderTickets(tickets, totalMatching);
       } catch {
         document.getElementById('table-feedback-text').textContent = 'Failed to load tickets.';
         document.getElementById('table-feedback').classList.remove('hidden');
@@ -436,9 +491,26 @@
 
     document.getElementById('search-input').addEventListener('input', () => {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(fetchTickets, 300);
+      debounceTimer = setTimeout(() => { currentOffset = 0; fetchTickets(); }, 300);
     });
-    document.getElementById('status-filter').addEventListener('change', fetchTickets);
+    document.getElementById('status-filter').addEventListener('change', () => {
+      currentOffset = 0; fetchTickets();
+    });
+    document.getElementById('sort-select').addEventListener('change', () => {
+      currentOffset = 0; fetchTickets();
+    });
+    document.getElementById('prev-page-btn').addEventListener('click', () => {
+      if (currentOffset >= PAGE_SIZE) {
+        currentOffset -= PAGE_SIZE;
+        fetchTickets();
+      }
+    });
+    document.getElementById('next-page-btn').addEventListener('click', () => {
+      if (currentOffset + PAGE_SIZE < totalMatching) {
+        currentOffset += PAGE_SIZE;
+        fetchTickets();
+      }
+    });
 
     const urlP = new URLSearchParams(window.location.search);
     if (urlP.get('created')) showToast(`✓ Ticket ${urlP.get('created')} created`);
@@ -457,9 +529,9 @@
           datasets: [{
             data: [0, 0, 0],
             backgroundColor: [
-              'rgba(59,130,246,0.8)', // blue
-              'rgba(245,158,11,0.8)', // yellow
-              'rgba(16,185,129,0.8)'  // green
+              'rgba(59,130,246,0.8)',
+              'rgba(245,158,11,0.8)',
+              'rgba(16,185,129,0.8)'
             ],
             borderColor: '#13122e',
             borderWidth: 2,
@@ -485,23 +557,8 @@
       });
     }
 
-    function updateChart(tickets) {
-      if (!statusChart) return;
-      const open = tickets.filter(t => t.status === 'Open').length;
-      const inProg = tickets.filter(t => t.status === 'In Progress').length;
-      const closed = tickets.filter(t => t.status === 'Closed').length;
-      statusChart.data.datasets[0].data = [open, inProg, closed];
-      statusChart.update();
-    }
-
-    // Wrap updateStats to also update chart
-    const originalUpdateStats = updateStats;
-    updateStats = function(tickets) {
-      originalUpdateStats(tickets);
-      updateChart(tickets);
-    };
-
     initChart();
+    fetchGlobalStats();
     fetchTickets();
   </script>
 </body>

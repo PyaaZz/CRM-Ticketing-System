@@ -1,52 +1,56 @@
 """
-database.py — SQLAlchemy setup.
+database.py — SQLAlchemy engine, session factory, and schema initialization.
 
-Responsibilities:
-  1. Read DATABASE_URL from the environment (falls back to a local SQLite file).
-  2. Create the SQLAlchemy engine and session factory.
-  3. Expose `get_db` — a FastAPI dependency that hands each request a fresh
-     DB session and closes it automatically when the request is done.
-  4. Expose `create_tables` called once at app startup to create all tables.
+Supports both SQLite (default for local development) and PostgreSQL
+(automatically normalizes `postgres://` and `postgresql://` URLs to use psycopg v3).
 """
 
 import os
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
-from dotenv import load_dotenv
 
-# Load variables from a local .env file if it exists (ignored in production
-# where env vars are set directly by the host, e.g. Railway).
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
 load_dotenv()
 
-# Default to a local SQLite file so the app works out-of-the-box with no setup.
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./tickets.db")
+DEFAULT_SQLITE_URL = "sqlite:///./tickets.db"
 
-# `check_same_thread=False` is required for SQLite when used with FastAPI
-# because FastAPI may handle a single request across multiple threads.
-# This argument is harmless and ignored for other databases like PostgreSQL.
+
+def normalize_database_url(raw_url: str) -> str:
+    """
+    Normalize cloud DATABASE_URL formats for SQLAlchemy 2.0 + psycopg v3.
+
+    Railway and Heroku often supply `postgres://...` or `postgresql://...`.
+    Rewriting to `postgresql+psycopg://` ensures SQLAlchemy uses the installed
+    `psycopg` (v3) driver instead of looking for `psycopg2`.
+    """
+    url = (raw_url or "").strip() or DEFAULT_SQLITE_URL
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+psycopg://", 1)
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
+
+
+DATABASE_URL = normalize_database_url(os.getenv("DATABASE_URL", DEFAULT_SQLITE_URL))
+
+_is_sqlite = DATABASE_URL.startswith("sqlite")
+
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    connect_args={"check_same_thread": False} if _is_sqlite else {},
+    pool_pre_ping=not _is_sqlite,
 )
 
-# Each call to SessionLocal() gives us a new database session (connection).
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
-# All ORM models inherit from this Base so SQLAlchemy knows about them.
 class Base(DeclarativeBase):
     pass
 
 
 def get_db():
-    """
-    FastAPI dependency: yields a DB session for a single request, then closes it.
-
-    Usage in a route:
-        @router.get("/example")
-        def my_route(db: Session = Depends(get_db)):
-            ...
-    """
+    """FastAPI dependency yielding a per-request SQLAlchemy Session."""
     db = SessionLocal()
     try:
         yield db
@@ -54,8 +58,8 @@ def get_db():
         db.close()
 
 
-def create_tables():
-    """Create all tables defined in models.py (called once at app startup)."""
-    # Import models here so Base knows about them before create_all runs.
+def create_tables(target_engine=None) -> None:
+    """Create all ORM tables and indexes if they do not exist yet."""
     from app import models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
+
+    Base.metadata.create_all(bind=target_engine or engine)
